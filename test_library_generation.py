@@ -8,9 +8,9 @@ import torch
 import sys
 from pathlib import Path
 
+HF_MODEL_ID = "merileijona/mechanicus-prayer-gpt2"
 MODEL_DIR = Path("mechanicus-prayer-gpt2")
-if MODEL_DIR.exists():
-    sys.path.insert(0, str(MODEL_DIR.absolute()))
+MODEL_SOURCE = str(MODEL_DIR) if MODEL_DIR.exists() else HF_MODEL_ID
 
 from transformers import AutoTokenizer, AutoModelForCausalLM
 
@@ -19,13 +19,13 @@ print("QUICK TEST - Prayer Generation")
 print("=" * 70)
 
 # Load model
-print("\n📂 Loading model...")
+print(f"\n Loading model from: {MODEL_SOURCE}")
 try:
     tokenizer = AutoTokenizer.from_pretrained(
-        MODEL_DIR,
+        MODEL_SOURCE,
         trust_remote_code=True
     )
-    model = AutoModelForCausalLM.from_pretrained(MODEL_DIR)
+    model = AutoModelForCausalLM.from_pretrained(MODEL_SOURCE)
     model.eval()
     
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

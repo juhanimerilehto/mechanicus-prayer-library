@@ -16,77 +16,25 @@ from queue import Queue
 from threading import Thread
 import sys
 
-# Add model directory to path
+# ============================================================================
+# CONFIGURATION — loaded from library_config.py
+# ============================================================================
+from library_config import (
+    COMPONENTS, OPERATIONS,
+    TEMPERATURE, TOP_K, MAX_NEW_TOKENS,
+    NUM_WORKERS, OUTPUT_DIR,
+)
+
+OUTPUT_DIR = Path(OUTPUT_DIR)
+
+# Model — loads from local directory if present, otherwise downloads from HuggingFace
+HF_MODEL_ID = "merileijona/mechanicus-prayer-gpt2"
 MODEL_DIR = Path("mechanicus-prayer-gpt2")
-if MODEL_DIR.exists():
-    sys.path.insert(0, str(MODEL_DIR.absolute()))
+MODEL_SOURCE = str(MODEL_DIR) if MODEL_DIR.exists() else HF_MODEL_ID
+if MODEL_SOURCE == HF_MODEL_ID:
+    print(f"[~] Local model not found at '{MODEL_DIR}'. Will download from HuggingFace on first load.")
 
 from transformers import AutoTokenizer, AutoModelForCausalLM
-
-# ============================================================================
-# CONFIGURATION
-# ============================================================================
-
-# Components (same as training)
-COMPONENTS = [
-    # Cogitation & Data
-    "cogitator", "data-slate", "logic engine", "memory core", "hololithic display",
-    "vox-caster", "auspex scanner", "noospheric relay", "archive terminal",
-    
-    # Power & Energy
-    "plasma reactor", "power cell", "capacitor bank", "energy conduit", 
-    "fusion core", "generator", "battery array", "thermal regulator",
-    
-    # Weapons
-    "bolter", "lasgun", "plasma weapon", "melta charge", "power weapon",
-    "chainsword", "flamer", "autocannon", "lascannon", "missile launcher",
-    
-    # Machinery
-    "hydraulic press", "conveyor system", "pump", "valve assembly", "bearing",
-    "cooling system", "air compressor", "servitor", "mechanical lock",
-    
-    # Vehicles
-    "Rhino transport", "Land Raider", "Chimera APC", "Sentinel walker",
-    "Taurox", "bike squadron", "drop pod", "Thunderhawk",
-    
-    # Medical/Augmentation
-    "medicae scanner", "surgical servitor", "augmetic limb", "bionics interface",
-    "pain suppressor", "cybernetic eye", "neural implant",
-    
-    # Environment
-    "atmosphere processor", "air filtration", "gravity generator", 
-    "hydroponics bay", "water reclamator", "emergency bulkhead",
-    
-    # Sensors/Navigation
-    "proximity sensor", "radar array", "star chart", "gyroscope",
-    "motion detector", "thermal imager",
-    
-    # Communications
-    "vox transmitter", "emergency beacon", "signal relay", "astropathic choir",
-    
-    # Manufacturing
-    "forge anvil", "welding torch", "cutting laser", "assembly servitor",
-    "metal caster", "quality scanner",
-]
-
-OPERATIONS = [
-    "activation", "startup", "shutdown", "calibration", "initialization",
-    "blessing", "consecration", "purification", "operation", "maintenance",
-    "repair", "preparation", "cooling", "charging", "cycling",
-    "engagement", "targeting", "loading", "synchronization", "sterilization",
-    "recalibration", "diagnostics", "reset", "emergency procedure",
-]
-
-# Generation parameters
-TEMPERATURE = 0.65
-TOP_K = 30
-MAX_NEW_TOKENS = 256
-
-# Parallel processing
-NUM_WORKERS = 4  # Adjust based on your GPU/CPU
-
-# Output
-OUTPUT_DIR = Path("prayer_library")
 
 # ============================================================================
 # DATA STRUCTURES
@@ -120,13 +68,13 @@ def generate_prayers_worker(
     Worker process that loads model and generates prayers
     """
     try:
-        # Load model and tokenizer
-        print(f"[Worker {worker_id}] Loading model...")
+        # Load model and tokenizer (local dir or HuggingFace Hub)
+        print(f"[Worker {worker_id}] Loading model from: {MODEL_SOURCE}")
         tokenizer = AutoTokenizer.from_pretrained(
-            MODEL_DIR,
+            MODEL_SOURCE,
             trust_remote_code=True
         )
-        model = AutoModelForCausalLM.from_pretrained(MODEL_DIR)
+        model = AutoModelForCausalLM.from_pretrained(MODEL_SOURCE)
         model.eval()
         
         # Use GPU if available
